@@ -1,5 +1,6 @@
 # Composer "dist" (zip/tar) arşivinden çıkarılmayacak geliştirme dosyaları
 /.gitattributes   export-ignore
+/.githooks/       export-ignore
 /.github/         export-ignore
 /.editorconfig    export-ignore
 /.gitignore       export-ignore

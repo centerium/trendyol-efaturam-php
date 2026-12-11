@@ -1,0 +1,18 @@
+#!/bin/sh
+# Cursor, calistirdigi "git commit" komutunu regex ile yakalayip su trailer'i
+# ekliyor:  Co-authored-by: Cursor <cursoragent@cursor.com>
+# GitHub bu yuzden commit kartinda ikinci bir kimlik (cursoragent) gosteriyor.
+# Bu hook trailer'i commit mesajindan kaldirir.
+# Kurulum: git config core.hooksPath .githooks   (repo-yerel, commit'lenmez)
+# Not: prepare-commit-msg, --no-verify ile atlanmaz (o yalnizca pre-commit ve
+# commit-msg'i atlar) bu yuzden -n kullaniminda da temizlenir.
+
+MSG_FILE="$1"
+[ -f "$MSG_FILE" ] || exit 0
+
+perl -0pi -e 's/^[ \t]*[Cc]o-[Aa]uthored-[Bb]y:[ \t]*Cursor[ \t]*<[^>]*>[ \t]*\r?\n?//gmi' "$MSG_FILE"
+
+# Trailer satirlari silinince mesajda tek satirlik fazladan bosluk kalmasin
+perl -0pi -e 's/\n{3,}/\n\n/g; s/\s+\z/\n/' "$MSG_FILE"
+
+exit 0

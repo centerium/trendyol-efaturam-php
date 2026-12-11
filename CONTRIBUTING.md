@@ -9,6 +9,7 @@ Katkılarınız hoş karşılanır — bug fix, yeni uç nokta, dokümantasyon, 
    ```bash
    git clone https://github.com/centerium/trendyol-efaturam-php.git
    cd trendyol-efaturam-php
+   git config core.hooksPath .githooks
    composer install
    ```
 
