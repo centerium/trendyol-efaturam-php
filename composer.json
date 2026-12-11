@@ -1,0 +1,54 @@
+{
+    "name": "centerium/trendyol-efaturam-php",
+    "description": "Trendyol E-Faturam API istemcisi — framework-bagimsiz cekirdek (Hyperf/Guzzle adapterlari disaridan enjekte edilir)",
+    "type": "library",
+    "license": "MIT",
+    "homepage": "https://github.com/centerium/trendyol-efaturam-php",
+    "support": {
+        "issues": "https://github.com/centerium/trendyol-efaturam-php/issues",
+        "source": "https://github.com/centerium/trendyol-efaturam-php"
+    },
+    "keywords": [
+        "trendyol",
+        "efatura",
+        "e-archive",
+        "ubl",
+        "gib"
+    ],
+    "require": {
+        "php": ">=8.1",
+        "ext-json": "*",
+        "psr/log": "^3.0"
+    },
+    "suggest": {
+        "ext-curl": "example.php'daki örnek Transport uygulaması için (çekirdek curl gerektirmez)"
+    },
+    "authors": [
+        {
+            "name": "Centerium",
+            "email": "info@centerium.net",
+            "homepage": "https://centerium.net"
+        }
+    ],
+    "require-dev": {
+        "phpunit/phpunit": "^10.5",
+        "phpstan/phpstan": "^1.10"
+    },
+    "autoload": {
+        "psr-4": {
+            "Centerium\\TrendyolEfaturam\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Centerium\\TrendyolEfaturam\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "scripts": {
+        "test": "phpunit --colors=always",
+        "analyse": "phpstan analyse --memory-limit 200M"
+    }
+}
