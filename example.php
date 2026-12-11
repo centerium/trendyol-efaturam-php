@@ -92,12 +92,16 @@ if (($argv[1] ?? '') !== '--run') {
     exit(0);
 }
 
+// companyId/userId BOS birakilabilir (null) — signIn sonrasi token claim'lerinden
+// (`privs` anahtari / `sub`) otomatik cozulur. Zorla sabitlemek icin env verin.
+$envInt = static fn (string $name): ?int => ($v = getenv($name)) !== false && $v !== '' ? (int) $v : null;
+
 $config = new Config(
     baseUrl: getenv('TRENDYOL_EFATURAM_BASE_URL') ?: Config::PROD_BASE_URL,
     email: (string) getenv('TRENDYOL_EFATURAM_EMAIL'),
     password: (string) getenv('TRENDYOL_EFATURAM_PASSWORD'),
-    companyId: (int) getenv('TRENDYOL_EFATURAM_COMPANY_ID'),
-    userId: (int) getenv('TRENDYOL_EFATURAM_USER_ID'),
+    companyId: $envInt('TRENDYOL_EFATURAM_COMPANY_ID'),
+    userId: $envInt('TRENDYOL_EFATURAM_USER_ID'),
     source: Source::Portal,
 );
 
@@ -112,14 +116,19 @@ if ($signIn->accessToken === '') {
     exit(1);
 }
 
+// Token claim'lerinden cozulen kimlik (panelde gosterilmez, tek kaynak token'dir).
+$companyId = $client->effectiveCompanyId();
+$userId = $client->effectiveUserId();
+printf("kimlik: companyId=%d userId=%d\n", $companyId, $userId);
+
 // 2) e-Arsiv faturasi: 100 adet x 1.00 TL, KDV %20 (bilinen smoke senaryosu).
 $taxable = Money::toKurus(100.00);
 $lineTax = TaxSummaryBuilder::singleKdv($taxable, 20.0);
 
 $invoice = $client->createEArchive(new CreateInvoiceRequest(
     autoInvoiceId: true,
-    companyId: $config->companyId,
-    userId: $config->userId,
+    companyId: $companyId,
+    userId: $userId,
     source: $config->source,
     recipientInfo: new RecipientInfo(
         taxId: '11111111111',
@@ -177,13 +186,13 @@ $pdfUrl = $client->getPermanentDocumentDownloadUrl(new DocumentDownloadRequest(
     documentType: DocumentType::EArchive,
     fileExtension: FileExtension::PDF,
     documentUuid: $invoice->invoiceUuid,
-    companyId: $config->companyId,
+    companyId: $companyId,
 ));
 printf("pdf url: %s\n", $pdfUrl);
 
 // 5) Temizlik: e-Arsiv faturasini iptal et.
 $client->cancelEArchive(new CancelEArchiveRequest(
     invoiceUuid: $invoice->invoiceUuid,
-    companyId: $config->companyId,
+    companyId: $companyId,
 ));
 echo "iptal edildi.\n";

@@ -11,6 +11,7 @@ use Centerium\TrendyolEfaturam\Enums\Status;
 use Centerium\TrendyolEfaturam\Exception\ApiRequestFailed;
 use Centerium\TrendyolEfaturam\Exception\AuthenticationFailed;
 use Centerium\TrendyolEfaturam\Exception\AuthorizationExpired;
+use Centerium\TrendyolEfaturam\Exception\IdentityNotResolved;
 use Centerium\TrendyolEfaturam\Requests\CancelEArchiveRequest;
 use Centerium\TrendyolEfaturam\Requests\CreateInvoiceRequest;
 use Centerium\TrendyolEfaturam\Requests\DocumentDownloadRequest;
@@ -25,6 +26,7 @@ use Centerium\TrendyolEfaturam\ValueObjects\Invoice;
 use Centerium\TrendyolEfaturam\ValueObjects\InvoiceStatus;
 use Centerium\TrendyolEfaturam\ValueObjects\ReceivedReply;
 use Centerium\TrendyolEfaturam\ValueObjects\RemainingCredit;
+use Centerium\TrendyolEfaturam\ValueObjects\IdentityClaims;
 use Centerium\TrendyolEfaturam\ValueObjects\SearchResponse;
 use Centerium\TrendyolEfaturam\ValueObjects\SentReply;
 use Centerium\TrendyolEfaturam\ValueObjects\SignInResult;
@@ -78,6 +80,9 @@ final class TrendyolEfaturamClient
      */
     private array $lastSignInHeaders = [];
 
+    /** Token claim'larindan cozulen kimlik (signIn/depodan token yukleyince guncellenir). */
+    private ?IdentityClaims $identity = null;
+
     public function __construct(
         private readonly Config $config,
         private readonly Transport $transport,
@@ -94,11 +99,75 @@ final class TrendyolEfaturamClient
     public function setAccessToken(string $token): void
     {
         $this->accessToken = $token;
+        $this->identity = null;
     }
 
     public function accessToken(): string
     {
         return $this->accessToken;
+    }
+
+    // ── Kimlik (token claim) yonetimi ───────────────────────────────────
+
+    /**
+     * Token'daki kimlik claim'lari (`sub` = userId, `privs` anahtari = companyId).
+     *
+     * Token henuz yoksa signIn eder; claim okunamazsa bos IdentityClaims doner
+     * (firlatmaz — cagiran taraf Config'e donmeyi secebilir).
+     */
+    public function identity(): IdentityClaims
+    {
+        if ($this->identity !== null) {
+            return $this->identity;
+        }
+        $this->ensureAccessToken();
+        $this->identity = IdentityClaims::fromToken($this->accessToken);
+
+        return $this->identity;
+    }
+
+    /**
+     * Fatura govdesinde/indirme uclarinda kullanilacak firma ID.
+     *
+     * Oncelik: Config->companyId → token `privs` (tek firma). Cozulemezse
+     * IdentityNotResolved (kullanici cok firmali ya da claim'siz token).
+     */
+    public function effectiveCompanyId(): int
+    {
+        if ($this->config->companyId !== null && $this->config->companyId > 0) {
+            return $this->config->companyId;
+        }
+        $claims = $this->identity();
+        $only = $claims->onlyCompanyId();
+        if ($only === null) {
+            throw new IdentityNotResolved(sprintf(
+                'trendyol-efaturam: companyId cozulemedi — Config->companyId bos ve token %d firma yetkisi tasıyor'
+                . ' (Config->companyId ayarlayin veya tek firmali hesap kullanin).',
+                count($claims->companyIds),
+            ));
+        }
+
+        return (int) $only;
+    }
+
+    /**
+     * Fatura govdesinde kullanilacak kullanici ID.
+     *
+     * Oncelik: Config->userId → token `sub`.
+     */
+    public function effectiveUserId(): int
+    {
+        if ($this->config->userId !== null && $this->config->userId > 0) {
+            return $this->config->userId;
+        }
+        $userId = $this->identity()->userIdAsInt();
+        if ($userId === null) {
+            throw new IdentityNotResolved(
+                'trendyol-efaturam: userId cozulemedi — Config->userId bos ve token `sub` claim\'i yok.',
+            );
+        }
+
+        return $userId;
     }
 
     /**
@@ -156,6 +225,7 @@ final class TrendyolEfaturamClient
                     expiresIn: max(0, $stored->expiresAt - time()),
                     accessToken: $stored->accessToken,
                     refreshToken: $stored->refreshToken,
+                    claims: IdentityClaims::fromToken($stored->accessToken)->raw,
                 );
             }
             throw new AuthorizationExpired(
@@ -223,6 +293,7 @@ final class TrendyolEfaturamClient
 
         if ($accessToken !== '') {
             $this->accessToken = self::stripBearerPrefix($accessToken);
+            $this->identity = IdentityClaims::fromToken($this->accessToken);
             $this->persistToken($this->accessToken, $refreshToken, $expiresIn);
         } else {
             $this->logger?->error('trendyol-efaturam: signIn token headerleri bulunamadı', [
@@ -236,6 +307,7 @@ final class TrendyolEfaturamClient
             accessToken: self::stripBearerPrefix($accessToken),
             refreshToken: $refreshToken,
             headers: $response->headers,
+            claims: $this->identity?->raw ?? [],
         );
     }
 
@@ -296,6 +368,7 @@ final class TrendyolEfaturamClient
     private function invalidateToken(): void
     {
         $this->accessToken = '';
+        $this->identity = null;
         if ($this->tokenStore !== null && $this->config->configId !== null) {
             $this->tokenStore->delete($this->config->configId);
         }

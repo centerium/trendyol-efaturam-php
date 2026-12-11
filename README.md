@@ -42,13 +42,22 @@ $config = new Config(
     baseUrl: Config::PROD_BASE_URL,          // veya Config::STAGE_BASE_URL
     email: 'api-kullanicisi@ornek.com',      // Bireysel Kullanıcı (API) hesabı
     password: '***',
-    companyId: 91736000001,
-    userId: 88114,
+    // companyId/userId BOŞ BIRAKILABİLİR — signIn token'ının JWT claim'lerinden
+    // otomatik çözülür (`privs` anahtarı = companyId, `sub` = userId).
+    // Trendyol bu değerleri hiçbir panelde göstermez; sabitlemek zorunda değilsiniz.
+    companyId: null,                         // veya 91736000001
+    userId: null,                            // veya 88114
     prefix: 'ABC',                           // 3 hane seri ön eki (opsiyonel)
 );
 
 $client = new TrendyolEfaturamClient($config, $transport); // Contracts\Transport uygulamanız
 $client->signIn();
+
+// Claim'lerden çözülen kimlik (Config değeri önceliklidir):
+$companyId = $client->effectiveCompanyId();  // int — çözülemezse IdentityNotResolved
+$userId = $client->effectiveUserId();
+// Ham claim seti (çok firmalı hesapta kullanıcı seçtirin):
+$client->identity()->companyIds;             // list<string> — privs anahtarları
 ```
 
 ### Fatura kesme (e-Arşiv)
@@ -61,8 +70,8 @@ use Centerium\TrendyolEfaturam\Support\{Money, TaxSummaryBuilder};
 $tax = TaxSummaryBuilder::singleKdv(taxableAmount: Money::toKurus(100.00), percent: 20);
 
 $invoice = $client->createEArchive(new CreateInvoiceRequest(
-    companyId: $config->companyId,
-    userId: $config->userId,
+    companyId: $companyId,   // $client->effectiveCompanyId()
+    userId: $userId,         // $client->effectiveUserId()
     source: Source::Portal,
     recipientInfo: new RecipientInfo(
         taxId: '11111111111', countryCode: 'TR', city: 'İSTANBUL', district: 'KADIKÖY',

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Kimlik otomatik çözümü:** `Config->companyId` ve `Config->userId` artık `int|null`. Değer verilmediğinde signIn token'ının JWT claim'lerinden çözülür: `privs` neslesinin ANAHTARI → `companyId`, `sub` → `userId` (canlı hesapla doğrulanmış biçim). Yeni API: `TrendyolEfaturamClient::effectiveCompanyId()` / `effectiveUserId()` / `identity()`, `ValueObjects\IdentityClaims`, `Support\Jwt` (imza doğrulaması yapmaz, yalnızca payload okur), `SignInResult->claims` + `->identity()`.
+- Çok firmalı token veya claim'siz token çözülemezse `Exception\IdentityNotResolved` (Config'e sabitleme gerektiğini söyler).
+
 ## 0.1.0
 
 - İlk sürüm: Trendyol E-Faturam API istemcisi (framework-bağımsız çekirdek).

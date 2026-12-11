@@ -32,13 +32,19 @@ final class Config
      * @param int $signinLockTtl signIn kilidinin TTL'i (saniye) — TokenLock
      *                           kullaniliyorsa paralel signIn yarismasini
      *                           sinirlar (backend: trendyol_efaturam.signin_lock_ttl)
+     * @param int|null $companyId Fatura kesilecek Trendyol firma ID. NULL →
+     *                           token'daki `privs` anahtarindan otomatik cozulur
+     *                           (TrendyolEfaturamClient::effectiveCompanyId()).
+     *                           Panelde gosterilmez; tek kaynagi token'dir.
+     * @param int|null $userId API kullanicisinin Trendyol ID'si. NULL → token'daki
+     *                           `sub` claim'inden otomatik cozulur.
      */
     public function __construct(
         public readonly string $baseUrl = self::STAGE_BASE_URL,
         public readonly string $email = '',
         public readonly string $password = '',
-        public readonly int $companyId = 0,
-        public readonly int $userId = 0,
+        public readonly ?int $companyId = null,
+        public readonly ?int $userId = null,
         public readonly Source $source = Source::Portal,
         public readonly ?string $prefix = null,
         public readonly int $timeout = 90,

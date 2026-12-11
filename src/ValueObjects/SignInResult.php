@@ -16,12 +16,25 @@ namespace Centerium\TrendyolEfaturam\ValueObjects;
  */
 final class SignInResult
 {
-    /** @param array<string, string> $headers */
+    /**
+     * @param array<string, string> $headers
+     * @param array<string, mixed>  $claims   token'in JWT payload claim'lari
+     *                                        (`sub` = userId, `privs` anahtarı = companyId)
+     */
     public function __construct(
         public readonly int $expiresIn,
         public readonly string $accessToken,
         public readonly string $refreshToken,
         public readonly array $headers = [],
+        public readonly array $claims = [],
     ) {
+    }
+
+    /** Claim'lardan tipli erişim (userId/companyId tespiti). */
+    public function identity(): IdentityClaims
+    {
+        return $this->claims !== []
+            ? IdentityClaims::fromClaims($this->claims)
+            : IdentityClaims::fromToken($this->accessToken);
     }
 }
