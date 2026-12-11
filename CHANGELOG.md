@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **`getAllTaxpayersDownloadUrl()` artık `Accept: application/json` gönderir** — uç `text/plain` ile istenince `406 Not Acceptable` dönüyordu. Yanıt gövdesi esnek ayrıştırılır (düz URL stringi, JSON string veya `{url|downloadUrl|link|fileUrl}` nesnesi).
 - **Kimlik otomatik çözümü:** `Config->companyId` ve `Config->userId` artık `int|null`. Değer verilmediğinde signIn token'ının JWT claim'lerinden çözülür: `privs` neslesinin ANAHTARI → `companyId`, `sub` → `userId` (canlı hesapla doğrulanmış biçim). Yeni API: `TrendyolEfaturamClient::effectiveCompanyId()` / `effectiveUserId()` / `identity()`, `ValueObjects\IdentityClaims`, `Support\Jwt` (imza doğrulaması yapmaz, yalnızca payload okur), `SignInResult->claims` + `->identity()`.
 - Çok firmalı token veya claim'siz token çözülemezse `Exception\IdentityNotResolved` (Config'e sabitleme gerektiğini söyler).
 

@@ -162,7 +162,7 @@ API dokümanında yazmayan, canlı hesapla doğrulanmış zorunluluklar (istemci
 |---|---|---|
 | Auth | `signIn()` | `POST /api/auth/signin` |
 | Mükellef | `getTaxPayersByTaxId()` | `GET /api/invoice/taxpayers/{taxId}` |
-| Mükellef | `getAllTaxpayersDownloadUrl()` | `GET /api/invoice/taxpayers/download` |
+| Mükellef | `getAllTaxpayersDownloadUrl()` | `GET /api/invoice/taxpayers/download` — `Accept: application/json` (text/plain → 406) |
 | e-Arşiv | `createEArchive()` / `createEArchiveByFile()` | `POST /api/invoice/documents/earchive(-by-file)` |
 | e-Arşiv | `getEArchiveStatus()` / `cancelEArchive()` | `GET .../earchive/status/{uuid}`, `POST .../earchive/cancel` |
 | e-Fatura | `createOutgoingEInvoice()` / `...ByFile` / `getOutgoingEInvoiceStatus()` / `reSendOutgoingEInvoice()` | `POST/GET /api/invoice/documents/outgoing-einvoice*` |

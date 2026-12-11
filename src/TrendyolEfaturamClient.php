@@ -544,13 +544,45 @@ final class TrendyolEfaturamClient
     }
 
     /**
-     * Tüm mükellef listesinin (zip) indirme bağlantısı — salt okunur doğrulama
-     * amaçlı da kullanilir (signIn testinde gibi).
-     * GET /api/invoice/taxpayers/download (text/plain)
+     * Tüm mükellef listesinin (zip) indirme bağlantısı.
+     * GET /api/invoice/taxpayers/download
+     *
+     * DİKKAT: bu uç text/plain DEĞİL, `application/json` üretir — text/plain
+     * ile istenirse API `406 Not Acceptable` döner. Yanıt gövdesi sürüme göre
+     * düz URL stringi veya `{url|downloadUrl|link: …}` nesnesi olabildiği için
+     * esnek ayrıştırılır.
      */
     public function getAllTaxpayersDownloadUrl(): string
     {
-        return $this->requestText('GET', '/api/invoice/taxpayers/download');
+        $response = $this->send('GET', '/api/invoice/taxpayers/download', null, 'application/json', retried: false);
+
+        return self::extractDownloadUrl($response->body);
+    }
+
+    /**
+     * İndirme ucu gövdesinden URL'i esnek çıkarır: düz metin, JSON string veya
+     * bilinen anahtarları taşıyan nesne. Boş gövde → ''.
+     */
+    private static function extractDownloadUrl(string $body): string
+    {
+        $body = trim($body);
+        if ($body === '') {
+            return '';
+        }
+
+        $decoded = json_decode($body, true);
+        if (is_string($decoded)) {
+            return trim($decoded);
+        }
+        if (is_array($decoded)) {
+            foreach (['url', 'downloadUrl', 'download_url', 'link', 'fileUrl', 'file_url'] as $key) {
+                if (isset($decoded[$key]) && is_string($decoded[$key])) {
+                    return trim($decoded[$key]);
+                }
+            }
+        }
+
+        return $body;
     }
 
     // ── Belge indirme ───────────────────────────────────────────────────

@@ -295,12 +295,34 @@ final class EndpointsTest extends TestCase
         self::assertCount(1, $app->applicationDetail);
     }
 
-    public function test_all_taxpayers_download_url_is_text(): void
+    public function test_all_taxpayers_download_url_sends_json_accept(): void
     {
+        // Uç text/plain DEĞİL application/json üretir (text/plain → 406).
         $this->transport->queueText(200, 'https://cdn.example/taxpayers.zip');
         $url = $this->client->getAllTaxpayersDownloadUrl();
         self::assertStringEndsWith('/api/invoice/taxpayers/download', $this->transport->requestAt(0)['url']);
-        self::assertSame('text/plain', $this->transport->requestAt(0)['headers']['Accept']);
+        self::assertSame('application/json', $this->transport->requestAt(0)['headers']['Accept']);
         self::assertSame('https://cdn.example/taxpayers.zip', $url);
+    }
+
+    public function test_all_taxpayers_download_url_parses_json_object(): void
+    {
+        $this->transport->queueJson(200, ['url' => 'https://cdn.example/taxpayers.zip']);
+        self::assertSame('https://cdn.example/taxpayers.zip', $this->client->getAllTaxpayersDownloadUrl());
+
+        $this->transport->queueJson(200, ['downloadUrl' => 'https://cdn.example/t.zip']);
+        self::assertSame('https://cdn.example/t.zip', $this->client->getAllTaxpayersDownloadUrl());
+    }
+
+    public function test_all_taxpayers_download_url_parses_json_string(): void
+    {
+        $this->transport->queue(
+            new \Centerium\TrendyolEfaturam\ValueObjects\HttpResponse(
+                200,
+                '"https://cdn.example/t.zip"',
+                ['Content-Type' => 'application/json'],
+            ),
+        );
+        self::assertSame('https://cdn.example/t.zip', $this->client->getAllTaxpayersDownloadUrl());
     }
 }
